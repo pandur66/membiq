@@ -34,19 +34,25 @@ docker compose -f infra/docker/compose.yaml up -d --wait
 (cd backend && ./mvnw spring-boot:run)
 
 # 3. Frontend on :5173 (proxies /api and /actuator to :8080) — in another terminal, from the repo root
-(cd frontend && npm install && npm run dev)     # open http://localhost:5173/admin/
+(cd frontend && npm install && npm run dev)     # open http://localhost:5173/admin/ (note the /admin/ suffix)
 ```
 
 ### First sign-in
 
-There is no default account. Create the first OWNER on the first start (variables are read once; remove them afterwards):
+There is no default account. Create the first OWNER on the first start against an empty database (the variables are read once; unset
+them afterwards). Use `export` so the variables reach the backend process (a `VAR=x (cd backend && ...)` prefix does not):
 
 ```bash
-MEMBIQ_BOOTSTRAP_OWNER_EMAIL=owner@example.test \
-MEMBIQ_BOOTSTRAP_OWNER_PASSWORD='choose-a-long-passphrase' \
-MEMBIQ_BOOTSTRAP_ORGANIZATION_NAME='My Organisation' \
-  (cd backend && ./mvnw spring-boot:run)
+source ~/.sdkman/bin/sdkman-init.sh                       # Java 25 (WSL)
+export MEMBIQ_BOOTSTRAP_OWNER_EMAIL=owner@example.test
+export MEMBIQ_BOOTSTRAP_OWNER_PASSWORD='choose-a-long-passphrase'   # 12-128 characters
+export MEMBIQ_BOOTSTRAP_ORGANIZATION_NAME='My Organisation'
+export MEMBIQ_MAIL_FAKE_OUTBOX_DIR=/tmp/membiq-mail       # optional: password-reset links as files
+cd backend && ./mvnw spring-boot:run
 ```
+
+If an OWNER already exists the variables are ignored (a warning is logged). For a clean start run
+`docker compose -f infra/docker/compose.yaml down -v && docker compose -f infra/docker/compose.yaml up -d --wait`.
 
 Sign in at `/admin/`; the app asks you to enrol an authenticator app (TOTP) and shows 10 one-time recovery codes. MFA is required by
 default (`MEMBIQ_MFA_REQUIRED=false` is for local development only). Details, MFA reset and lockout:
