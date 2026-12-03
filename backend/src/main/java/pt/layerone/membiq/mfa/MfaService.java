@@ -82,17 +82,24 @@ public class MfaService {
 			throw ApiException.conflict("MFA_ALREADY_ENROLLED",
 					"A autenticação de dois fatores já está ativa. Peça a um proprietário para a repor.");
 		}
-		byte[] secret = this.totp.newSecret();
+		// A pending (unconfirmed) secret is reused, so a reload, a double render or a concurrent request cannot
+		// invalidate the QR code the user already scanned. It is replaced only by a reset.
 		this.jdbc.sql("""
 				insert into mfa_totp (user_id, secret_encrypted, confirmed_at, last_used_step, created_at)
 				values (:u, :secret, null, 0, :now)
-				on conflict (user_id) do update set secret_encrypted = excluded.secret_encrypted,
-				    confirmed_at = null, last_used_step = 0, created_at = excluded.created_at
+				on conflict (user_id) do nothing
 				""")
 			.param("u", principal.userId())
-			.param("secret", this.cipher.encrypt(principal.userId(), secret))
+			.param("secret", this.cipher.encrypt(principal.userId(), this.totp.newSecret()))
 			.param("now", Db.ts(this.clock.instant()))
 			.update();
+		byte[] secret = this.jdbc.sql("select secret_encrypted from mfa_totp where user_id = :u and confirmed_at is null")
+			.param("u", principal.userId())
+			.query((rs, n) -> rs.getBytes("secret_encrypted"))
+			.optional()
+			.map((stored) -> this.cipher.decrypt(principal.userId(), stored))
+			.orElseThrow(() -> ApiException.conflict("MFA_ALREADY_ENROLLED",
+					"A autenticação de dois fatores já está ativa. Peça a um proprietário para a repor."));
 		return new Enrolment(this.totp.toBase32(secret),
 				this.totp.otpauthUri(ISSUER, principal.email(), secret));
 	}

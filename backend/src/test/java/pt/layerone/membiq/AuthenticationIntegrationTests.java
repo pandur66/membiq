@@ -97,6 +97,17 @@ class AuthenticationIntegrationTests extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void restartingEnrolmentKeepsThePendingSecret() throws Exception {
+		TestUser user = newUser(newOrg(), Role.ADMIN);
+		MockHttpSession session = passwordSession(user);
+		String first = body(postJson("/api/v1/auth/mfa/enrolment", Map.of(), session).andExpect(status().isOk()))
+			.get("secret").asString();
+		String second = body(postJson("/api/v1/auth/mfa/enrolment", Map.of(), session).andExpect(status().isOk()))
+			.get("secret").asString();
+		assertThat(second).isEqualTo(first);
+	}
+
+	@Test
 	void totpCodeCannotBeReplayed() throws Exception {
 		TestUser user = newUser(newOrg(), Role.ADMIN);
 		fullSession(user);
