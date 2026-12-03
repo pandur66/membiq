@@ -5,6 +5,7 @@ import { Button } from './ui'
 const NAV = [
   { to: '/members', label: 'Associados' },
   { to: '/organisation', label: 'Organização' },
+  { to: '/users', label: 'Utilizadores' },
 ]
 
 export function AppShell() {

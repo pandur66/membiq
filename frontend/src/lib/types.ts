@@ -58,3 +58,12 @@ export type Organisation = {
   hasLogo: boolean
   logoUrl: string | null
 }
+
+export type OrgUser = {
+  userId: string
+  email: string
+  displayName: string
+  role: Role
+  status: 'ACTIVE' | 'DISABLED'
+  mfaEnabled: boolean
+}

@@ -23,7 +23,7 @@ The local-development defaults in `application.yml` (encryption key, database pa
 4. Sign in at `/admin/`, enrol the authenticator app and store the 10 recovery codes safely.
 5. Change the password through the "forgot password" flow once an email provider exists (M2), or choose a strong value from the start.
 
-Further administrators: an OWNER calls `POST /api/v1/admin/users` (`email`, `displayName`, `role` = `ADMIN` or `OWNER`). The person receives a
+Further administrators: an OWNER uses the **Utilizadores** screen (`/admin/users`, invites ADMINs and resets MFA) or calls `POST /api/v1/admin/users` (`email`, `displayName`, `role` = `ADMIN` or `OWNER`). The person receives a
 set-password link (72 h, single use). Until M2 the email goes to the fake sender (non-prod) or is dropped (prod), so create
 production administrators only after the email provider is configured.
 

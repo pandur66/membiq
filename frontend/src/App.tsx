@@ -11,6 +11,7 @@ import MemberCreatePage from './features/members/MemberCreatePage'
 import MemberDetailPage from './features/members/MemberDetailPage'
 import MembersPage from './features/members/MembersPage'
 import OrganisationPage from './features/organisation/OrganisationPage'
+import UsersPage from './features/users/UsersPage'
 
 /** Routes without the router, so tests can mount them in a MemoryRouter. */
 export function AppRoutes() {
@@ -30,6 +31,7 @@ export function AppRoutes() {
             <Route path="/members/new" element={<MemberCreatePage />} />
             <Route path="/members/:memberId" element={<MemberDetailPage />} />
             <Route path="/organisation" element={<OrganisationPage />} />
+            <Route path="/users" element={<UsersPage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/members" replace />} />
