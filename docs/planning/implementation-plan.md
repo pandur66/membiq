@@ -52,14 +52,13 @@ All recommendations from the planning review were accepted on 2026-12-03.
 | D14 | Rate limiting | In-memory, per-instance limiter for the pilot (no Redis); documented in an ADR with its limits |
 | D15 | Wallet credentials | Per-organisation Apple/Google credentials stored in a secret manager, referenced by ID from the database; never in ordinary columns |
 | D16 | Wallet account ownership | Each organisation owns its Apple Developer account/Pass Type ID and its Google Wallet issuer. LayerOne acts as service provider |
-| D17 | Visual direction | Own Membiq visual direction (not the Aurum Solutions design system). Prototype: https://claude.ai/artifact/2PeW3XaHfwSLEbvPhESVWV (private) |
+| D17 | Visual direction | **Approved 2026-12-03.** Own Membiq visual direction (not the Aurum Solutions design system): neutral admin UI, single teal accent `#0B6E69`, organisation colour only on the card and member-facing pages, Space Grotesk headings + Inter body, status always icon + text + colour. Prototype: https://claude.ai/artifact/2PeW3XaHfwSLEbvPhESVWV (private) |
+| D18 | Prototype behaviours | Approved with the visual direction: add to both wallets in one visit (D9); partners see full name + masked membership number (e.g. `•••142`); temporary login lockout after 5 failed attempts; MFA recovery codes (D5); distinct invalid states shown to partners (*Associado válido*, *Associação inativa*, *Cartão revogado*, *Cartão inválido*). The organisation may still restrict partner-visible data under spec §4.4 / §23 Q6 |
+
+Screens not yet designed (follow the same direction): Communications, Wallet integrations, Activity/audit, MFA enrolment.
 
 ### Still pending confirmation
 
-- **Visual direction approval**, including behaviours shown in the prototype that are proposals, not approved
-  requirements: adding to both wallets in one visit (D9 covers this), full name + masked membership number shown
-  to partners, "temporary lockout after 5 failed attempts", MFA recovery codes (D5 covers this), and partner-facing
-  wording that reveals *why* a card is invalid ("substituído ou cancelado").
 - Organisation questions in `SPECIFICATION.md` §23 (legal name, Article 9, spreadsheet fields, retention, etc.).
 - Email provider, hosting provider, public hostname.
 - GitHub remote (none yet).
