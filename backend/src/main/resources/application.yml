@@ -11,6 +11,10 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 1MB
 
 management:
   endpoints:
@@ -23,3 +27,24 @@ management:
     health:
       access: read-only
       show-details: never
+
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: MEMBIQ_SESSION
+        http-only: true
+        secure: true
+        same-site: lax
+
+springdoc:
+  swagger-ui:
+    enabled: false
+
+membiq:
+  security:
+    # Local-development default only (like the DB password). The prod profile requires MEMBIQ_MFA_ENCRYPTION_KEY.
+    mfa-encryption-key: ${MEMBIQ_MFA_ENCRYPTION_KEY:ZGV2LW9ubHktbWZhLWtleS0zMi1ieXRlcy1sb25nISE=}
+    mfa-required: ${MEMBIQ_MFA_REQUIRED:true}
+    public-base-url: ${MEMBIQ_PUBLIC_BASE_URL:http://localhost:5173}

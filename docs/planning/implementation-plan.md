@@ -1,6 +1,6 @@
 # LayerOne Membiq — Implementation Plan and Decision Log
 
-**Status:** Plan approved by the product owner on 2026-12-03. Milestone 0 implemented (2026-12-03); M1 not started.
+**Status:** Plan approved by the product owner on 2026-12-03. Milestone 0 and Milestone 1 implemented (2026-12-03); M1 awaits the product owner's review of the points listed under M1.
 **Baseline:** [`SPECIFICATION.md`](../../SPECIFICATION.md). This document does not replace it; it records the agreed
 implementation plan, decisions taken on open points, findings from current official documentation, and proposed
 specification deltas. Where this document and the specification differ, the difference is listed explicitly in
@@ -100,8 +100,8 @@ product owner confirms them into `SPECIFICATION.md`.
 - Spring Security 7 has built-in MFA (`FactorGrantedAuthority`, `@EnableMultiFactorAuthentication`,
   `requireFactors`) with factors PASSWORD, OTT, WEBAUTHN, X509, AUTHORIZATION_CODE, … — **no TOTP factor**.
   Source: https://docs.spring.io/spring-security/reference/servlet/authentication/mfa.html
-  - **UNCONFIRMED:** a custom TOTP `FactorGrantedAuthority` working end-to-end with `requireFactors`; and
-    `defaultDeniedHandlerForMissingAuthority` for FACTOR_* authorities returning JSON to a SPA. → **Spike in M1.**
+  - **CONFIRMED in M1 spike (2026-12-03, Spring Security 7.2.0):** a custom `FACTOR_TOTP` `FactorGrantedAuthority` works with
+    `requireFactors`, and `defaultDeniedHandlerForMissingAuthority` can return a JSON 401 to a SPA. See ADR 0002.
 - `DelegatingPasswordEncoder` encodes with bcrypt by default; Argon2 needs BouncyCastle (or Password4j encoders).
   Source: https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html
 - `csrf.spa()` provides cookie-based CSRF for SPAs (token cookie cleared on login/logout).
@@ -165,6 +165,13 @@ Each milestone keeps the application runnable and includes migrations, tests and
   organisation settings, member CRUD/search/filter, status transitions, MembershipEvent + AuditEvent.
 - **Acceptance:** duplicate membership numbers rejected per organisation; cross-tenant negative tests pass;
   a password-only session is rejected by admin APIs when MFA is required.
+- **Status (2026-12-03): implemented.** See [ADR 0009](../architecture/decisions/0009-sessions-lockout-and-first-owner.md) and
+  [`docs/operations/admin-accounts-and-mfa.md`](../operations/admin-accounts-and-mfa.md). Beyond the list above it also delivers administrator
+  invitations (`POST /admin/users`), audit listing for OWNERs and an operator MFA-reset procedure.
+  **Proposals needing confirmation:** membership status transition table incl. reinstating TERMINATED members with a reason (ADR 0009);
+  one organisation per user in M1; lockout response reveals account existence after lockout; ADMIN may edit organisation settings (spec §3.1).
+  **Not in M1:** frontend screens for administrator invitations, MFA reset and the audit trail (API only); real email delivery (M2);
+  automatic `EXPIRED` job (M3).
 
 ### M2 — CSV import and invitations
 - Template, preview/commit (two modes, D7/D8), row-level errors, invitation tokens (hash only), outbox worker
@@ -197,7 +204,7 @@ Each milestone keeps the application runnable and includes migrations, tests and
 | --- | --- |
 | External approvals (D-U-N-S, Google publishing access) delay the pilot | Start account setup in parallel with M0–M3 |
 | Article 9 data / Google AUP blocks Google Wallet | Resolve §23 Q2 before M4 |
-| TOTP integration with Spring Security 7 MFA unproven | Spike at start of M1 with an acceptance test |
+| TOTP integration with Spring Security 7 MFA unproven | **Resolved in M1:** spike confirmed, integrated and covered by tests (ADR 0002) |
 | Apple update pushes only testable in production | Plan a production-like test with the organisation's account |
 | QR fragment behaviour across camera apps | Real-device test in M3 (iOS Camera, Android Camera/Lens) |
 
