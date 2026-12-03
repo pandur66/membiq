@@ -1,0 +1,4 @@
+@import 'tailwindcss';
+
+/* Fonts (Space Grotesk / Inter) will be self-hosted in a later milestone: token-bearing pages
+   must not load third-party assets (SPECIFICATION.md §14.2). */
