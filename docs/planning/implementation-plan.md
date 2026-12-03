@@ -1,6 +1,6 @@
 # LayerOne Membiq — Implementation Plan and Decision Log
 
-**Status:** Plan approved by the product owner on 2026-12-03. Implementation not started.
+**Status:** Plan approved by the product owner on 2026-12-03. Milestone 0 implemented (2026-12-03); M1 not started.
 **Baseline:** [`SPECIFICATION.md`](../../SPECIFICATION.md). This document does not replace it; it records the agreed
 implementation plan, decisions taken on open points, findings from current official documentation, and proposed
 specification deltas. Where this document and the specification differ, the difference is listed explicitly in

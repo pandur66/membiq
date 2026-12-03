@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: membiq
+  datasource:
+    url: ${MEMBIQ_DB_URL:jdbc:postgresql://localhost:5432/membiq}
+    username: ${MEMBIQ_DB_USER:membiq}
+    password: ${MEMBIQ_DB_PASSWORD:membiq_dev_only}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      access: read-only
+      show-details: never

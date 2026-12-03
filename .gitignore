@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+*.pkpass
+node_modules/
+dist/
+target/
+.idea/
+.vscode/
+*.log
