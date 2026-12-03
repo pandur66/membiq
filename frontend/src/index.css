@@ -1,4 +1,40 @@
 @import 'tailwindcss';
 
-/* Fonts (Space Grotesk / Inter) will be self-hosted in a later milestone: token-bearing pages
-   must not load third-party assets (SPECIFICATION.md §14.2). */
+/* Fonts are self-hosted (bundled by Vite from npm packages): token-bearing pages must not load
+   third-party assets (SPECIFICATION.md §14.2, AGENTS.md). */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+
+/* Visual direction: ADR 0008 / plan D17. Neutral admin UI with one teal accent. The organisation
+   colour is not used in the admin chrome. */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-accent: #0b6e69;
+  --color-accent-strong: #095a56;
+  --color-accent-soft: #e6f2f1;
+  --color-ink: #1b2428;
+  --color-muted: #5b6770;
+  --color-line: #d9dfe3;
+  --color-surface: #f6f8f9;
+  --color-ok: #146c43;
+  --color-warn: #8a5a00;
+  --color-danger: #b42318;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-surface);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}

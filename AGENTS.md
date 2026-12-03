@@ -36,6 +36,20 @@ docker compose -f infra/docker/compose.yaml up -d --wait
 - Spring Boot 4 uses split starters (`spring-boot-starter-webmvc`, `*-test` starters) and Testcontainers 2.x
   (`org.testcontainers.postgresql.PostgreSQLContainer`); Jackson 3 is the default. Do not copy Boot 3 snippets.
 - Fonts must be self-hosted (no third-party assets on token-bearing pages).
+- zsh does not split unquoted variables into words (`$FLAGS`); use arrays or functions in shell snippets. Exit codes through a pipe
+  (`cmd | tail`) are the pipe's, not the command's: redirect to a file and check `$?` instead.
+
+## Conventions added in M1
+
+- Data access is plain SQL through `JdbcClient` (no JPA entities); every tenant-scoped statement takes `organization_id`, and the value
+  comes from `CurrentUser` (the session), never from a path, query or body. Add a cross-tenant negative test for each new endpoint.
+- Errors use `ApiException` and the §9.8 format (pt-PT `detail`, stable `code`). Do not put `@Validated` on controllers: MVC's method
+  validation already returns the standard 400.
+- Audit metadata keys are allowlisted in `AuditService`; extend the allowlist deliberately, never with free text or personal data.
+- Tests extend `AbstractIntegrationTest` (Testcontainers; `MutableClock` replaces time; create your own random organisations and users).
+  Mail is the in-memory `FakeEmailSender`. Never log tokens, passwords, TOTP secrets, recovery codes or reset links (`NoSecretsInLogsTests`).
+- Frontend: SPA lives under `/admin` (router basename), user copy in pt-PT, status always icon + text + colour, fetch only through
+  `lib/api.ts` (CSRF header, §9.8 errors). Tests mock `fetch` with `test/fetchMock.ts`.
 
 ## Structure
 

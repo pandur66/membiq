@@ -1,0 +1,10 @@
+# Production profile: no development defaults for secrets; the application fails to start if they are missing.
+membiq:
+  security:
+    mfa-encryption-key: ${MEMBIQ_MFA_ENCRYPTION_KEY}
+    mfa-required: true
+    public-base-url: ${MEMBIQ_PUBLIC_BASE_URL}
+
+springdoc:
+  api-docs:
+    enabled: false

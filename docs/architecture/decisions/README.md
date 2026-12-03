@@ -14,3 +14,4 @@ state context, decision and consequences. New decisions get the next number; sup
 | [0006](0006-qr-validation-and-validity.md) | QR payload, replay risk and validity evaluation | D11, D12, D13 |
 | [0007](0007-wallet-credentials-and-ownership.md) | Wallet credentials and account ownership | D15, D16 |
 | [0008](0008-visual-direction.md) | Visual direction and approved prototype behaviours | D17, D18 |
+| [0009](0009-sessions-lockout-and-first-owner.md) | Sessions, CSRF, lockout, tenant context and first-OWNER provisioning | D4, D5, D14, D18 (M1) |
