@@ -11,6 +11,7 @@ import ImportPage from './features/imports/ImportPage'
 import DeliveriesPage from './features/invitations/DeliveriesPage'
 import InvitationsPage from './features/invitations/InvitationsPage'
 import ClaimPage from './features/claim/ClaimPage'
+import ValidatePage from './features/validation/ValidatePage'
 import MemberCreatePage from './features/members/MemberCreatePage'
 import MemberDetailPage from './features/members/MemberDetailPage'
 import MembersPage from './features/members/MembersPage'
@@ -56,8 +57,25 @@ export function ClaimRoutes() {
   )
 }
 
+/** Public partner page behind the QR code (plan D11): no session, no chrome, the token is in the URL fragment. */
+export function ValidationRoutes() {
+  return (
+    <Routes>
+      <Route path="/v" element={<ValidatePage />} />
+    </Routes>
+  )
+}
+
 // The SPA lives under /admin (single origin, ADR 0003).
 export default function App() {
+  // The validation page is exactly /v (not a prefix: /v3/api-docs is the API documentation).
+  if (window.location.pathname === '/v' || window.location.pathname === '/v/') {
+    return (
+      <BrowserRouter>
+        <ValidationRoutes />
+      </BrowserRouter>
+    )
+  }
   // The claim page is served from /claim/... (ADR 0003), outside the /admin basename.
   if (window.location.pathname.startsWith('/claim/')) {
     return (

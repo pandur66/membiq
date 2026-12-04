@@ -57,6 +57,13 @@ public class InvitationService {
 	public record Claim(ClaimPreview preview, String sessionToken, Duration sessionTtl) {
 	}
 
+	/** Cookie that carries the claim session (path-scoped to the public claim endpoints). */
+	public static final String CLAIM_COOKIE = "MEMBIQ_CLAIM";
+
+	/** Who a live claim session belongs to. The organisation comes from the session record, never from the request. */
+	public record ClaimSessionRef(UUID organizationId, UUID memberId, byte[] sessionHash) {
+	}
+
 	private final InvitationRepository repository;
 
 	private final OutboxRepository outbox;
@@ -191,6 +198,18 @@ public class InvitationService {
 			.orElseThrow(InvitationService::invalidSession);
 	}
 
+	/** Resolves a live claim session (member still ACTIVE) for other public member flows, e.g. adding the card to a wallet. */
+	@Transactional(readOnly = true)
+	public ClaimSessionRef requireSession(String sessionToken) {
+		if (sessionToken == null || sessionToken.isBlank()) {
+			throw invalidSession();
+		}
+		byte[] hash = Tokens.hash(sessionToken);
+		return this.repository.findClaim(hash, this.clock.instant())
+			.map((view) -> new ClaimSessionRef(view.organizationId(), view.memberId(), hash))
+			.orElseThrow(InvitationService::invalidSession);
+	}
+
 	private static ApiException invalidSession() {
 		return new ApiException(HttpStatus.UNAUTHORIZED, "CLAIM_SESSION_INVALID", "Sessão expirada",
 				"A sessão do cartão expirou. Peça uma nova ligação.");
@@ -233,7 +252,15 @@ public class InvitationService {
 
 	/** {@code ••• + last three characters}, e.g. {@code •••142} (plan D18). */
 	static String mask(String number) {
-		return number.length() <= 3 ? "•••" : "•••" + number.substring(number.length() - 3);
+		return pt.layerone.membiq.common.Masking.membershipNumber(number);
+	}
+
+	/**
+	 * Ends the member's claim sessions. Called when cards are revoked or reissued, so a forwarded or leaked invitation
+	 * link whose session is still open cannot create a new card afterwards. The caller's transaction applies.
+	 */
+	public void endClaimSessions(UUID organizationId, UUID memberId) {
+		this.repository.deleteSessions(organizationId, memberId);
 	}
 
 	/** Housekeeping: expired claim sessions are deleted a day after they ended. */

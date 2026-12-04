@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { Alert, Button, TextField } from '../../components/ui'
 import { ApiError, apiFetch, errorMessage } from '../../lib/api'
-import type { ClaimPreview } from '../../lib/types'
+import type { ClaimPreview, WalletLink, WalletType } from '../../lib/types'
 
 type Phase = { name: 'loading' } | { name: 'ready'; preview: ClaimPreview } | { name: 'invalid' } | { name: 'error'; message: string }
 
@@ -68,8 +68,50 @@ function Preview({ preview }: { preview: ClaimPreview }) {
         <p className="mt-1 font-mono text-sm">Nº {preview.membershipNumberMasked}</p>
         {validUntil && <p className="mt-1 text-sm">Válido até {validUntil}</p>}
       </div>
-      <Alert tone="info">Brevemente poderá adicionar o cartão à Apple Wallet ou ao Google Wallet.</Alert>
+      <p className="text-sm text-muted">Pode adicionar o cartão a uma ou às duas carteiras, sem instalar nenhuma aplicação.</p>
+      <Alert tone="info">
+        Versão de demonstração: as carteiras são simuladas. A integração real com a Apple Wallet e o Google Wallet ainda não está disponível,
+        por isso nenhum cartão é adicionado ao seu telemóvel.
+      </Alert>
+      <div className="space-y-3">
+        <WalletButton wallet="APPLE" label="Apple Wallet" />
+        <WalletButton wallet="GOOGLE" label="Google Wallet" />
+      </div>
     </section>
+  )
+}
+
+type WalletState = { name: 'idle' } | { name: 'busy' } | { name: 'done'; link: WalletLink } | { name: 'error'; message: string }
+
+/** Repeating the request is safe: the server returns the link of the same pass, so a failed download can be retried. */
+function WalletButton({ wallet, label }: { wallet: WalletType; label: string }) {
+  const [state, setState] = useState<WalletState>({ name: 'idle' })
+
+  async function add() {
+    setState({ name: 'busy' })
+    try {
+      const link = await apiFetch<WalletLink>('/api/v1/public/claims/wallet-link', { method: 'POST', json: { provider: wallet } })
+      setState({ name: 'done', link })
+    } catch (e) {
+      setState({ name: 'error', message: errorMessage(e) })
+    }
+  }
+
+  const text = state.name === 'busy' ? 'A preparar…' : state.name === 'done' ? `Repetir: ${label}` : state.name === 'error' ? `Tentar novamente: ${label}` : `Adicionar à ${label}`
+  return (
+    <div className="space-y-2">
+      <Button type="button" onClick={() => void add()} disabled={state.name === 'busy'} className="w-full">
+        {text}
+      </Button>
+      {state.name === 'error' && <Alert>{state.message}</Alert>}
+      {state.name === 'done' && (
+        <Alert tone="success">
+          <span aria-hidden="true">✓ </span>
+          {state.link.fake ? `Cartão preparado na ${label} de demonstração (simulação).` : `Cartão preparado para a ${label}.`}{' '}
+          {state.link.fake ? <code className="break-all text-xs">{state.link.addUrl}</code> : <a className="underline" href={state.link.addUrl}>Abrir na {label}</a>}
+        </Alert>
+      )}
+    </div>
   )
 }
 

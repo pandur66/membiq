@@ -4,7 +4,7 @@ Membership platform: digital membership cards (Apple/Google Wallet), QR validati
 Product baseline: [`SPECIFICATION.md`](SPECIFICATION.md). Implementation plan and decisions:
 [`docs/planning/implementation-plan.md`](docs/planning/implementation-plan.md). Agent instructions: [`AGENTS.md`](AGENTS.md).
 
-**Status:** Milestone 2 (CSV import and invitations) implemented on top of M1. Next: M3 (QR validation and pass domain).
+**Status:** Milestone 3 (QR validation and pass domain, with a **fake** wallet provider) implemented on top of M2. Next: M4 (Google Wallet).
 
 ## Layout
 

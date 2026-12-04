@@ -26,7 +26,7 @@ import pt.layerone.membiq.invitation.InvitationDtos.RequestLinkRequest;
 @RequestMapping("/api/v1/public/claims")
 class ClaimController {
 
-	static final String COOKIE = "MEMBIQ_CLAIM";
+	static final String COOKIE = InvitationService.CLAIM_COOKIE;
 
 	private static final String COOKIE_PATH = "/api/v1/public/claims";
 

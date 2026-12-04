@@ -148,6 +148,14 @@ class InvitationRepository {
 				Db.instant(rs, "expires_at"));
 	}
 
+	/** Ends every claim session of the member (revocation/reissue): the cookie holders lose access at once. */
+	int deleteSessions(UUID organizationId, UUID memberId) {
+		return this.jdbc.sql("delete from claim_session where organization_id = :org and member_id = :member")
+			.param("org", organizationId)
+			.param("member", memberId)
+			.update();
+	}
+
 	int purge(Instant now, Instant claimSessionsBefore) {
 		return this.jdbc.sql("delete from claim_session where expires_at < :before")
 			.param("before", Db.ts(claimSessionsBefore))

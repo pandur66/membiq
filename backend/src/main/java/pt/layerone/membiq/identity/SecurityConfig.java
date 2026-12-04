@@ -112,7 +112,8 @@ class SecurityConfig {
 				.requestMatchers("/api/v1/auth/mfa/**").authenticated()
 				.requestMatchers("/api/v1/admin/**", "/v3/api-docs/**").access(admin.hasAnyRole("OWNER", "ADMIN"))
 				// Member-facing flows (invitation link, claim session, new-link request): no administrator session.
-				.requestMatchers(HttpMethod.POST, "/api/v1/public/claims/consume", "/api/v1/public/claims/request-link")
+				.requestMatchers(HttpMethod.POST, "/api/v1/public/claims/consume", "/api/v1/public/claims/request-link",
+						"/api/v1/public/claims/wallet-link", "/api/v1/public/validation")
 				.permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/public/claims/session").permitAll()
 				.requestMatchers("/api/**").denyAll()
