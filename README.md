@@ -4,7 +4,7 @@ Membership platform: digital membership cards (Apple/Google Wallet), QR validati
 Product baseline: [`SPECIFICATION.md`](SPECIFICATION.md). Implementation plan and decisions:
 [`docs/planning/implementation-plan.md`](docs/planning/implementation-plan.md). Agent instructions: [`AGENTS.md`](AGENTS.md).
 
-**Status:** Milestone 1 (organisation, authentication and members) implemented. Next: M2 (CSV import and invitations).
+**Status:** Milestone 2 (CSV import and invitations) implemented on top of M1. Next: M3 (QR validation and pass domain).
 
 ## Layout
 
@@ -56,8 +56,8 @@ If an OWNER already exists the variables are ignored (a warning is logged). For 
 
 Sign in at `/admin/`; the app asks you to enrol an authenticator app (TOTP) and shows 10 one-time recovery codes. MFA is required by
 default (`MEMBIQ_MFA_REQUIRED=false` is for local development only). Details, MFA reset and lockout:
-[`docs/operations/admin-accounts-and-mfa.md`](docs/operations/admin-accounts-and-mfa.md). Emails (password reset, invitations) go to an
-in-memory fake until M2; set `MEMBIQ_MAIL_FAKE_OUTBOX_DIR` to read the links as files. API description (signed-in admin, not in `prod`):
+[`docs/operations/admin-accounts-and-mfa.md`](docs/operations/admin-accounts-and-mfa.md). Emails (password reset, administrator and member invitations) go to an
+in-memory fake; there is no real email provider yet. Set `MEMBIQ_MAIL_FAKE_OUTBOX_DIR` to read the links as files. API description (signed-in admin, not in `prod`):
 `/v3/api-docs`.
 
 Health check: `curl localhost:8080/actuator/health`. Only `health` is exposed, without details.
@@ -78,7 +78,7 @@ applies to a fresh volume). Never commit `.env`, keys, certificates or real memb
 
 - [Architecture decisions](docs/architecture/decisions/README.md)
 - [Architecture overview](docs/architecture/overview.md)
-- [Operations](docs/operations/) — [administrator accounts and MFA](docs/operations/admin-accounts-and-mfa.md); deployment, backups/restore, incident response, privacy and retention (skeletons)
+- [Operations](docs/operations/) — [administrator accounts and MFA](docs/operations/admin-accounts-and-mfa.md), [imports, invitations and email delivery](docs/operations/imports-and-invitations.md); deployment, backups/restore, incident response, privacy and retention (skeletons)
 - [Provider setup checklists](docs/providers/) — Apple Wallet, Google Wallet, email
 - [Privacy assumptions](docs/privacy/controller-processor-assumptions.md)
 - [Member CSV schema](docs/product/member-csv-schema.md) · [Card design](docs/product/card-design.md)

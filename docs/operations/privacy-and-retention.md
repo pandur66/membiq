@@ -4,7 +4,9 @@ Status: **retention periods pending approval by the organisation (controller)** 
 
 | Data | Proposed handling (to validate) | Approved period |
 | --- | --- | --- |
-| Expired invitation records | Minimal metadata for a short operational period, then delete/anonymise | pending |
+| Expired invitation records | Minimal metadata for a short operational period, then delete/anonymise. **M2 stores token hashes only and does not delete invitations yet** | pending |
+| CSV staging rows | Deleted on commit or after the 2 h preview expiry (implemented in M2) | fixed by design |
+| Outbox jobs and email delivery history | No recipient address stored; retention to be defined with the controller | pending |
 | Validation events | Only for an agreed operational/security period | pending |
 | Campaign delivery logs | As long as needed for proof of delivery and support | pending |
 | Terminated member records | Per the organisation's legal obligations | pending |

@@ -72,6 +72,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	}
 
 	@Override
+	protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+			org.springframework.web.multipart.MaxUploadSizeExceededException ex, HttpHeaders headers,
+			HttpStatusCode status, WebRequest request) {
+		return body(413, "PAYLOAD_TOO_LARGE", "Ficheiro demasiado grande", "O ficheiro excede o tamanho máximo permitido.",
+				request, List.of(), headers);
+	}
+
+	@Override
 	protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 		List<ApiError.FieldError> errors = ex.getParameterValidationResults()

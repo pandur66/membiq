@@ -59,4 +59,83 @@ class NoSecretsInLogsTests extends AbstractIntegrationTest {
 		assertThat(logs).doesNotContain("Using generated security password");
 	}
 
+
+	/**
+	 * M2: invitation tokens, claim-session cookies, link fragments and CSV member data must not appear in logs, audit
+	 * metadata, the outbox, the delivery history or any error body (spec §5.6, §12.2; acceptance criterion 4).
+	 */
+	@Test
+	void invitationAndImportFlowsLeaveNoTokensOrMemberDataInLogsAuditOutboxOrErrors(CapturedOutput output) throws Exception {
+		Org org = newOrg();
+		String slug = jdbc.sql("select slug from organization where id = :o").param("o", org.id()).query(String.class).single();
+		var session = fullSession(newUser(org, Role.ADMIN)).session();
+		List<String> secrets = new ArrayList<>();
+		List<String> responses = new ArrayList<>();
+
+		// CSV import: member data must stay out of logs.
+		String email = "csv-leak-" + java.util.UUID.randomUUID() + "@example.test";
+		String csv = "membership_number,first_name,last_name,email\r\nLK1,Zacarias,Vazamento," + email + "\r\nLK2,,Sem Nome,x@example.test\r\n";
+		var preview = body(previewImport(session, utf8(csv), "CREATE_ONLY", "AUTO").andExpect(status().isOk()));
+		postJson("/api/v1/admin/imports/commit", Map.of("importId", preview.get("id").asString(), "confirm", true, "skipRejectedRows", true, "confirmDefaultStatusActive", true), session)
+			.andExpect(status().isOk());
+		previewImport(session, utf8("\u00ff\u00fe not utf8 Vazamento"), "CREATE_ONLY", "AUTO");
+		List<String> personal = List.of(email, "Zacarias", "Vazamento");
+
+		// Invitation: a failed attempt first (error path), then the real one.
+		String memberId = jdbc.sql("select id from member where organization_id = :o and membership_number = 'LK1'").param("o", org.id()).query(java.util.UUID.class).single().toString();
+		mail.failWith(new pt.layerone.membiq.mail.EmailSendException("PROVIDER_TIMEOUT", false));
+		try {
+			postJson("/api/v1/admin/members/" + memberId + "/invite", Map.of(), session).andExpect(status().isAccepted());
+			outboxWorker.runOnce();
+		}
+		finally {
+			mail.failWith(null); // the fake sender is shared by every test class
+		}
+		clock.advance(java.time.Duration.ofMinutes(2));
+		drainOutbox();
+		String token = latestToken(email);
+		assertThat(token).isNotNull();
+		secrets.add(token);
+		secrets.add("/claim/" + slug + "#token=" + token);
+
+		var consumed = postJson("/api/v1/public/claims/consume", Map.of("token", token), null).andExpect(status().isOk()).andReturn();
+		String claimCookie = consumed.getResponse().getCookie("MEMBIQ_CLAIM").getValue();
+		secrets.add(claimCookie);
+		responses.add(consumed.getResponse().getContentAsString().replace(claimCookie, ""));
+		// Re-use, a bad token, and the new-link request: error bodies must not echo anything.
+		String bad = "bad-token-" + java.util.UUID.randomUUID();
+		secrets.add(bad);
+		responses.add(postJson("/api/v1/public/claims/consume", Map.of("token", token), null).andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString());
+		responses.add(postJson("/api/v1/public/claims/consume", Map.of("token", bad), null).andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString());
+		postJson("/api/v1/public/claims/request-link", Map.of("organizationSlug", slug, "membershipNumber", "LK1", "email", email), null).andExpect(status().isAccepted());
+		drainOutbox();
+		String newToken = latestToken(email);
+		secrets.add(newToken);
+
+		String logs = output.getAll();
+		String audit = jdbc.sql("select coalesce(string_agg(action || entity_type || metadata::text, ' '), '') from audit_event where organization_id = :o").param("o", org.id()).query(String.class).single();
+		String outbox = jdbc.sql("select coalesce(string_agg(payload::text || coalesce(last_error_code, '') || deduplication_key, ' '), '') from outbox_job where organization_id = :o").param("o", org.id()).query(String.class).single();
+		String deliveries = jdbc.sql("select coalesce(string_agg(row_to_json(d)::text, ' '), '') from email_delivery d where organization_id = :o").param("o", org.id()).query(String.class).single();
+		String jobs = jdbc.sql("select coalesce(string_agg(row_to_json(j)::text, ' '), '') from import_job j where organization_id = :o").param("o", org.id()).query(String.class).single();
+		String historyApi = getJson("/api/v1/admin/outbox", session).andReturn().getResponse().getContentAsString()
+				+ getJson("/api/v1/admin/invitations", session).andReturn().getResponse().getContentAsString();
+		for (String secret : secrets) {
+			assertThat(logs).as("logs must not contain a token").doesNotContain(secret);
+			assertThat(audit).as("audit must not contain a token").doesNotContain(secret);
+			assertThat(outbox).as("outbox must not contain a token").doesNotContain(secret);
+			assertThat(deliveries).as("delivery history must not contain a token").doesNotContain(secret);
+			assertThat(historyApi).as("admin history must not contain a token").doesNotContain(secret);
+			responses.forEach((r) -> assertThat(r).as("responses must not contain a token").doesNotContain(secret));
+		}
+		for (String value : personal) {
+			assertThat(logs).as("logs must not contain member data from the CSV").doesNotContain(value);
+			assertThat(audit).as("audit must not contain member data").doesNotContain(value);
+			assertThat(outbox).as("outbox must not contain member data").doesNotContain(value);
+			assertThat(deliveries).doesNotContain(value);
+			assertThat(jobs).as("import job summary must not contain member data").doesNotContain(value);
+		}
+		// The recipient address is not part of the delivery history or the outbox at all.
+		assertThat(deliveries + outbox).doesNotContain("@");
+	}
+
 }

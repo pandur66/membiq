@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -37,10 +38,86 @@ public class MemberService {
 
 	private final Clock clock;
 
-	MemberService(MemberRepository repository, AuditService audit, Clock clock) {
+	private final ApplicationEventPublisher events;
+
+	MemberService(MemberRepository repository, AuditService audit, Clock clock, ApplicationEventPublisher events) {
 		this.repository = repository;
 		this.audit = audit;
 		this.clock = clock;
+		this.events = events;
+	}
+
+	/** Values taken from a CSV row. In updates, null optional fields mean "leave as is" (blank cell or absent column). */
+	public record ImportedMember(String membershipNumber, String firstName, String lastName, String email,
+			LocalDate validUntil, String externalReference) {
+	}
+
+	/** The member changed (or the number was taken) between preview and commit: the preview is stale. */
+	public static class ImportConflictException extends RuntimeException {
+
+		public ImportConflictException() {
+			super("member changed since the preview", null, false, false);
+		}
+
+	}
+
+	/** Members of the organisation with these numbers (import preview/commit). */
+	@Transactional(readOnly = true)
+	public List<MemberView> findByMembershipNumbers(UUID organizationId, java.util.Collection<String> numbers) {
+		return this.repository.findByNumbers(organizationId, numbers).stream().map(MemberService::view).toList();
+	}
+
+	/** Members of the organisation with these ids; ids of other organisations are simply absent from the result. */
+	@Transactional(readOnly = true)
+	public List<MemberView> findByIds(UUID organizationId, java.util.Collection<UUID> ids) {
+		return this.repository.findByIds(organizationId, ids).stream().map(MemberService::view).toList();
+	}
+
+	/** Members of the organisation using any of these (lower-case) emails; used to warn about shared addresses. */
+	@Transactional(readOnly = true)
+	public List<MemberView> findByEmails(UUID organizationId, java.util.Collection<String> lowerCaseEmails) {
+		return this.repository.findByEmails(organizationId, lowerCaseEmails).stream().map(MemberService::view).toList();
+	}
+
+	/** Creates a member from an import row; the audit trail for the whole import is written by the import module. */
+	@Transactional
+	public UUID importCreate(MembiqPrincipal actor, ImportedMember data, MembershipStatus status) {
+		Instant now = this.clock.instant();
+		MemberRecord draft = new MemberRecord(null, data.membershipNumber(), data.firstName(), data.lastName(),
+				data.email(), status, null, data.validUntil(), data.externalReference(), null, null);
+		UUID id;
+		try {
+			id = this.repository.insert(actor.organizationId(), draft, actor.userId(), now);
+		}
+		catch (DuplicateKeyException ex) {
+			throw new ImportConflictException();
+		}
+		this.repository.insertEvent(actor.organizationId(), id, "MEMBER_CREATED", null, status, null, actor.userId(),
+				now);
+		return id;
+	}
+
+	/** Applies an import row to an existing member, following the ADR 0009 status rules. */
+	@Transactional
+	public void importUpdate(MembiqPrincipal actor, MemberView current, ImportedMember data,
+			MembershipStatus newStatus) {
+		Instant now = this.clock.instant();
+		if (!this.repository.updateImported(actor.organizationId(), current.id(), current.updatedAt(),
+				data.firstName(), data.lastName(), data.email(), data.validUntil(), data.externalReference(),
+				actor.userId(), now)) {
+			throw new ImportConflictException();
+		}
+		if (newStatus != null && newStatus != current.status()) {
+			if (!current.status().canTransitionTo(newStatus) || current.status().requiresReasonTo(newStatus)) {
+				throw new ImportConflictException();
+			}
+			this.repository.updateStatus(actor.organizationId(), current.id(), newStatus, actor.userId(), now);
+			this.repository.insertEvent(actor.organizationId(), current.id(), "STATUS_CHANGED", current.status(),
+					newStatus, "Importação CSV", actor.userId(), now);
+		}
+		if (!Objects.equals(current.email(), data.email())) {
+			this.events.publishEvent(new MemberEmailChanged(actor.organizationId(), current.id()));
+		}
 	}
 
 	@Transactional
@@ -107,6 +184,9 @@ public class MemberService {
 			}
 			this.audit.record(actor.organizationId(), actor.userId(), "MEMBER_UPDATED", "MEMBER", memberId,
 					Map.of("fields", changed));
+			if (changed.contains("email")) {
+				this.events.publishEvent(new MemberEmailChanged(actor.organizationId(), memberId));
+			}
 		}
 		return view(find(actor.organizationId(), memberId));
 	}

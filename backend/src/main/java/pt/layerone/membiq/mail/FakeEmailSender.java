@@ -27,12 +27,17 @@ public class FakeEmailSender implements EmailSender {
 
 	private final Path outboxDir;
 
+	private EmailSendException failure;
+
 	FakeEmailSender(@Value("${membiq.mail.fake.outbox-dir:}") String outboxDir) {
 		this.outboxDir = outboxDir.isBlank() ? null : Path.of(outboxDir);
 	}
 
 	@Override
-	public synchronized void send(OutgoingEmail email) {
+	public synchronized SendResult send(OutgoingEmail email) {
+		if (this.failure != null) {
+			throw this.failure;
+		}
 		this.sent.add(email);
 		if (this.sent.size() > MAX_KEPT) {
 			this.sent.remove(0);
@@ -48,6 +53,12 @@ public class FakeEmailSender implements EmailSender {
 				throw new UncheckedIOException(ex);
 			}
 		}
+		return new SendResult("fake-" + UUID.randomUUID());
+	}
+
+	/** Test hook: makes every send fail with the given exception until {@link #failWith} is called with null. */
+	public synchronized void failWith(EmailSendException failure) {
+		this.failure = failure;
 	}
 
 	public synchronized List<OutgoingEmail> sent() {
@@ -55,6 +66,7 @@ public class FakeEmailSender implements EmailSender {
 	}
 
 	public synchronized void clear() {
+		this.failure = null;
 		this.sent.clear();
 	}
 

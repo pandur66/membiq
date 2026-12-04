@@ -51,6 +51,18 @@ docker compose -f infra/docker/compose.yaml up -d --wait
 - Frontend: SPA lives under `/admin` (router basename), user copy in pt-PT, status always icon + text + colour, fetch only through
   `lib/api.ts` (CSRF header, §9.8 errors). Tests mock `fetch` with `test/fetchMock.ts`.
 
+## Conventions added in M2
+
+- Tokens (invitation link, claim session) are 256-bit, `Tokens.generate()` / `Tokens.hash()`; only the hash is stored. Tokens travel in a URL
+  fragment or a request body, **never in a path or query** (paths are echoed in the error `instance` and reach access logs).
+- Anything queued through the outbox carries references only (member id, template name). The worker creates tokens at send time; do not put
+  tokens, links or addresses in `outbox_job.payload` or `email_delivery`. New job types implement `OutboxHandler` and use `EmailSendException`.
+- `EmailSender` has no real provider yet: `FakeEmailSender` (non-prod) and `DisabledEmailSender` (prod, fails permanently). Never "succeed" without sending.
+- CSV: parse with `CsvParser`/`MemberCsvReader`; any CSV the app emits goes through `CsvWriter` (formula neutralisation). Error messages never echo cell values.
+- Public (no-session) endpoints live under `/api/v1/public/**`, must be listed explicitly in `SecurityConfig`, rate limited before any lookup, answer
+  generically, and address the organisation only through the public slug. Tests: `scheduling.enabled=false`, drive the worker with `outboxWorker.runOnce()`/`drainOutbox()`.
+- Every new admin endpoint needs a cross-tenant negative test (other tenants' ids answer 404 or `NOT_FOUND`) and a no-session test.
+
 ## Structure
 
 Backend packages live under `pt.layerone.membiq` (one package per business module, see spec §7.4). Provider-specific

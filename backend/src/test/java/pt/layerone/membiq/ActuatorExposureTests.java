@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest
+@SpringBootTest(properties = "membiq.scheduling.enabled=false")
 @AutoConfigureMockMvc
 class ActuatorExposureTests {
 

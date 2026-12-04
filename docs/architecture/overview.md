@@ -12,3 +12,7 @@ State at Milestone 0:
 
 Business modules (organization, identity, member, membership, pass, verification, communication, audit) are created
 in their milestones; see the plan §6.
+
+State at Milestone 2 (adds to M1): packages `imports` (two-phase CSV import), `invitation` (member invitations, claim session, new-link
+request), `outbox` (PostgreSQL job queue, worker, delivery history) and `mail` (EmailSender contract, fake and disabled implementations).
+Flyway `V5` (import) and `V6` (invitations, claim sessions, outbox, email deliveries). See ADR 0010.

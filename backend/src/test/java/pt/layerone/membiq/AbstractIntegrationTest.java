@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +20,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -29,6 +32,7 @@ import pt.layerone.membiq.mail.FakeEmailSender;
 import pt.layerone.membiq.mfa.SecretCipher;
 import pt.layerone.membiq.mfa.TotpService;
 import pt.layerone.membiq.organization.OrganizationRepository;
+import pt.layerone.membiq.outbox.OutboxWorker;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -37,7 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
  * database (one Testcontainers PostgreSQL per Spring context) without cleaning up. Synthetic data only.
  */
 @Import({ TestcontainersConfiguration.class, TestClockConfig.class })
-@SpringBootTest
+@SpringBootTest(properties = "membiq.scheduling.enabled=false")
 @AutoConfigureMockMvc
 public abstract class AbstractIntegrationTest {
 
@@ -82,6 +86,9 @@ public abstract class AbstractIntegrationTest {
 	@Autowired
 	protected JsonMapper json;
 
+	@Autowired
+	protected OutboxWorker outboxWorker;
+
 	protected Org newOrg() {
 		String name = "Organização " + UUID.randomUUID().toString().substring(0, 8);
 		UUID id = this.organizations.insert(name, "org-" + UUID.randomUUID(), this.clock.instant());
@@ -123,6 +130,52 @@ public abstract class AbstractIntegrationTest {
 	protected ResultActions getJson(String url, MockHttpSession session) throws Exception {
 		MockHttpServletRequestBuilder request = withClient(get(url));
 		return this.mvc.perform(session == null ? request : request.session(session));
+	}
+
+	/** Uploads a CSV to the import preview endpoint. */
+	protected ResultActions previewImport(MockHttpSession session, byte[] content, String mode, String delimiter)
+			throws Exception {
+		return previewImport(session, "socios.csv", "text/csv", content, mode, delimiter);
+	}
+
+	protected ResultActions previewImport(MockHttpSession session, String filename, String contentType, byte[] content,
+			String mode, String delimiter) throws Exception {
+		return this.mvc.perform(MockMvcRequestBuilders.multipart("/api/v1/admin/imports/preview")
+			.file(new MockMultipartFile("file", filename, contentType, content))
+			.param("mode", mode)
+			.param("delimiter", delimiter)
+			.with((request) -> {
+				request.setRemoteAddr("10." + (int) (Math.random() * 250) + "." + (int) (Math.random() * 250) + "."
+						+ (1 + (int) (Math.random() * 250)));
+				return request;
+			})
+			.with(csrf())
+			.session(session));
+	}
+
+	protected static byte[] utf8(String text) {
+		return text.getBytes(StandardCharsets.UTF_8);
+	}
+
+	/** The invitation token in the most recent email sent to {@code email}, or null. Tokens live only in the email body. */
+	protected String latestToken(String email) {
+		return this.mail.sent()
+			.reversed()
+			.stream()
+			.filter((e) -> e.to().equals(email))
+			.findFirst()
+			.map((e) -> {
+				java.util.regex.Matcher m = java.util.regex.Pattern.compile("#token=([A-Za-z0-9_-]+)").matcher(e.textBody());
+				return m.find() ? m.group(1) : null;
+			})
+			.orElse(null);
+	}
+
+	/** Runs the outbox worker until nothing is due (jobs scheduled for later are left alone). */
+	protected void drainOutbox() {
+		for (int i = 0; i < 50 && this.outboxWorker.runOnce() > 0; i++) {
+			// keep going
+		}
 	}
 
 	protected JsonNode body(ResultActions result) throws Exception {
