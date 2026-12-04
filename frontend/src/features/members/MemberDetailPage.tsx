@@ -35,6 +35,7 @@ export default function MemberDetailPage() {
   const [pending, setPending] = useState<Action>()
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState<string>()
 
   const load = useCallback(async () => {
     try {
@@ -53,6 +54,17 @@ export default function MemberDetailPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  async function invite() {
+    setError(undefined)
+    setNotice(undefined)
+    try {
+      const result = await apiFetch<{ queued: number }>('/api/v1/admin/invitations', { method: 'POST', json: { memberIds: [memberId] } })
+      setNotice(result.queued > 0 ? 'Convite colocado em fila de envio.' : 'Não foi enviado: já existe um envio em curso ou o associado não é elegível.')
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
 
   async function confirmTransition(event: FormEvent) {
     event.preventDefault()
@@ -86,6 +98,7 @@ export default function MemberDetailPage() {
         <StatusBadge status={member.status} />
       </div>
       {error && <Alert>{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
       <Card className="space-y-4">
         {editing ? (
@@ -108,7 +121,10 @@ export default function MemberDetailPage() {
               <div><dt className="text-muted">Válido até</dt><dd>{formatDate(member.validUntil)}</dd></div>
               <div><dt className="text-muted">Referência externa</dt><dd>{member.externalReference ?? '—'}</dd></div>
             </dl>
-            <Button variant="secondary" onClick={() => setEditing(true)}>Editar dados</Button>
+            <div className="flex flex-wrap gap-3">
+              <Button variant="secondary" onClick={() => setEditing(true)}>Editar dados</Button>
+              {member.status === 'ACTIVE' && member.email && <Button variant="secondary" onClick={() => void invite()}>Enviar convite</Button>}
+            </div>
           </>
         )}
       </Card>

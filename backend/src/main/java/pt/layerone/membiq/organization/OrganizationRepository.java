@@ -37,6 +37,15 @@ public class OrganizationRepository {
 			.optional();
 	}
 
+	/** Public flows (member requests a new link) address the organisation by its public slug, never by id. */
+	public Optional<OrganizationRecord> findBySlug(String slug) {
+		return this.jdbc.sql("select id from organization where slug = :slug and status = 'ACTIVE'")
+			.param("slug", slug)
+			.query((rs, n) -> Db.uuid(rs, "id"))
+			.optional()
+			.flatMap(this::findById);
+	}
+
 	public UUID insert(String name, String slug, Instant now) {
 		UUID id = UUID.randomUUID();
 		this.jdbc.sql("""

@@ -77,6 +77,64 @@ class MemberRepository {
 			.optional();
 	}
 
+	List<MemberRecord> findByNumbers(UUID organizationId, java.util.Collection<String> numbers) {
+		if (numbers.isEmpty()) {
+			return List.of();
+		}
+		return this.jdbc
+			.sql("select " + COLUMNS + " from member where organization_id = :org and membership_number in (:numbers)")
+			.param("org", organizationId)
+			.param("numbers", numbers)
+			.query(MemberRepository::map)
+			.list();
+	}
+
+	List<MemberRecord> findByIds(UUID organizationId, java.util.Collection<UUID> ids) {
+		if (ids.isEmpty()) {
+			return List.of();
+		}
+		return this.jdbc.sql("select " + COLUMNS + " from member where organization_id = :org and id in (:ids)")
+			.param("org", organizationId)
+			.param("ids", ids)
+			.query(MemberRepository::map)
+			.list();
+	}
+
+	List<MemberRecord> findByEmails(UUID organizationId, java.util.Collection<String> lowerCaseEmails) {
+		if (lowerCaseEmails.isEmpty()) {
+			return List.of();
+		}
+		return this.jdbc
+			.sql("select " + COLUMNS + " from member where organization_id = :org and lower(email) in (:emails)")
+			.param("org", organizationId)
+			.param("emails", lowerCaseEmails)
+			.query(MemberRepository::map)
+			.list();
+	}
+
+	/** Applies imported values only if the row is still as previewed ({@code expectedUpdatedAt}); false when it is not. */
+	boolean updateImported(UUID organizationId, UUID id, Instant expectedUpdatedAt, String first, String last,
+			String email, LocalDate validUntil, String externalReference, UUID actor, Instant now) {
+		return this.jdbc.sql("""
+				update member set first_name = :first, last_name = :last, email = :email,
+				    valid_until = coalesce(:until, valid_until),
+				    external_reference = coalesce(:ext, external_reference),
+				    updated_at = :now, updated_by = :actor
+				where id = :id and organization_id = :org and updated_at = :expected
+				""")
+			.param("first", first)
+			.param("last", last)
+			.param("email", email)
+			.param("until", validUntil, java.sql.Types.DATE)
+			.param("ext", externalReference, java.sql.Types.VARCHAR)
+			.param("now", Db.ts(now))
+			.param("actor", actor)
+			.param("id", id)
+			.param("org", organizationId)
+			.param("expected", Db.ts(expectedUpdatedAt))
+			.update() == 1;
+	}
+
 	void update(UUID organizationId, MemberRecord m, UUID actor, Instant now) {
 		int rows = this.jdbc.sql("""
 				update member set membership_number = :number, first_name = :first, last_name = :last, email = :email,

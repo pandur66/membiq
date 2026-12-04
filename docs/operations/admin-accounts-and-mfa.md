@@ -21,10 +21,10 @@ The local-development defaults in `application.yml` (encryption key, database pa
 2. Start the application. The log shows `Bootstrap OWNER created (user id …)`; the password is never logged.
 3. **Remove the variables** and restart. While an OWNER exists they are ignored (a warning is logged if they remain).
 4. Sign in at `/admin/`, enrol the authenticator app and store the 10 recovery codes safely.
-5. Change the password through the "forgot password" flow once an email provider exists (M2), or choose a strong value from the start.
+5. Change the password through the "forgot password" flow once an `EmailSender` provider adapter is configured (none exists yet, see [`imports-and-invitations.md`](imports-and-invitations.md)), or choose a strong value from the start.
 
 Further administrators: an OWNER uses the **Utilizadores** screen (`/admin/users`, invites ADMINs and resets MFA) or calls `POST /api/v1/admin/users` (`email`, `displayName`, `role` = `ADMIN` or `OWNER`). The person receives a
-set-password link (72 h, single use). Until M2 the email goes to the fake sender (non-prod) or is dropped (prod), so create
+set-password link (72 h, single use). Until an `EmailSender` provider adapter is configured the email goes to the fake sender (non-prod) or is refused (prod: `DisabledEmailSender`; the set-password link is not delivered), so create
 production administrators only after the email provider is configured.
 
 ## Lost authenticator device

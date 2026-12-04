@@ -1,6 +1,6 @@
 # LayerOne Membiq — Implementation Plan and Decision Log
 
-**Status:** Plan approved by the product owner on 2026-12-03. Milestone 0 and Milestone 1 implemented (2026-12-03); M1 awaits the product owner's review of the points listed under M1.
+**Status:** Plan approved by the product owner on 2026-12-03. Milestone 0 and Milestone 1 implemented (2026-12-03); Milestone 2 implemented (2026-12-04); M1 awaited the product owner's review of the points listed under M1.
 **Baseline:** [`SPECIFICATION.md`](../../SPECIFICATION.md). This document does not replace it; it records the agreed
 implementation plan, decisions taken on open points, findings from current official documentation, and proposed
 specification deltas. Where this document and the specification differ, the difference is listed explicitly in
@@ -170,13 +170,22 @@ Each milestone keeps the application runnable and includes migrations, tests and
   invitations (`POST /admin/users`), audit listing for OWNERs and an operator MFA-reset procedure.
   **Proposals needing confirmation:** membership status transition table incl. reinstating TERMINATED members with a reason (ADR 0009);
   one organisation per user in M1; lockout response reveals account existence after lockout; ADMIN may edit organisation settings (spec §3.1).
-  **Not in M1:** frontend screens for administrator invitations, MFA reset and the audit trail (API only); real email delivery (M2);
-  automatic `EXPIRED` job (M3).
+  The **Utilizadores** screen (administrator invitations and MFA reset) was delivered at the end of M1.
+  **Not in M1:** the frontend screen for the audit trail (API only); real email delivery (M2); automatic `EXPIRED` job (M3).
 
 ### M2 — CSV import and invitations
 - Template, preview/commit (two modes, D7/D8), row-level errors, invitation tokens (hash only), outbox worker
   with locking/backoff, email adapter (fake in dev), templates, delivery history.
+- **Scope moved from M3 (2026-12-04, product owner request):** consumption of the invitation link and the short claim session (D9)
+  and the "request a new link" flow (D10) are implemented in M2; the claim page in M2 shows only the card preview and
+  an explicit "wallets arrive in a later release" notice. Wallet buttons, passes and QR remain M3+. Decisions: [ADR 0010](../architecture/decisions/0010-csv-import-invitations-and-outbox.md).
 - **Acceptance:** 200-row file imported; invalid rows reported; invitation links single-use and expiring; no raw tokens in logs.
+- **Status (2026-12-04): implemented.** See [ADR 0010](../architecture/decisions/0010-csv-import-invitations-and-outbox.md) and
+  [`docs/operations/imports-and-invitations.md`](../operations/imports-and-invitations.md). **No real email provider yet** (provider not chosen):
+  `EmailSender` has the contract, a fake and a disabled implementation. **Proposals needing confirmation:** update mode rejects unmatched rows;
+  blank optional cells never clear data; commit needs explicit acknowledgement to skip rejected rows (all-or-nothing for the rest); repeated
+  numbers in one file are all rejected; tokens in fragment/body instead of paths (delta to spec §9.5); organisation addressed by public slug in the
+  new-link flow; ISO dates only; M1 security emails still bypass the outbox. **Not in M2:** wallet buttons/passes (M3+), SMTP/provider adapter, retention jobs for invitations and outbox.
 
 ### M3 — QR validation and pass domain
 - Validation credentials (hashed, revocable, rotatable), `/v` page + API (D11), pass lifecycle, revocation/reissue,

@@ -48,3 +48,17 @@ membiq:
     mfa-encryption-key: ${MEMBIQ_MFA_ENCRYPTION_KEY:ZGV2LW9ubHktbWZhLWtleS0zMi1ieXRlcy1sb25nISE=}
     mfa-required: ${MEMBIQ_MFA_REQUIRED:true}
     public-base-url: ${MEMBIQ_PUBLIC_BASE_URL:http://localhost:5173}
+  import:
+    # Header excluded. Keep max-bytes <= spring.servlet.multipart.max-file-size.
+    max-rows: ${MEMBIQ_IMPORT_MAX_ROWS:2000}
+    max-bytes: 1048576
+    preview-ttl: 2h
+  invitations:
+    ttl: 72h
+    claim-session-ttl: 30m
+  outbox:
+    batch-size: 10
+    max-attempts: 6
+    base-backoff: 1m
+    max-backoff: 1h
+    lock-timeout: 10m

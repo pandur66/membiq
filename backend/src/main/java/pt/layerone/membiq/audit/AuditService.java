@@ -20,7 +20,8 @@ public class AuditService {
 
 	/** Allowed metadata keys. Values are short enumerations or field names, never free text from users. */
 	static final Set<String> ALLOWED_KEYS = Set.of("previousStatus", "newStatus", "role", "fields", "outcome",
-			"targetUserId", "recoveryCodesRemaining");
+			"targetUserId", "recoveryCodesRemaining", "mode", "totalRows", "createdRows", "updatedRows",
+			"unchangedRows", "skippedRows", "queued", "skipped");
 
 	private final JdbcClient jdbc;
 

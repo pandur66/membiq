@@ -15,3 +15,4 @@ state context, decision and consequences. New decisions get the next number; sup
 | [0007](0007-wallet-credentials-and-ownership.md) | Wallet credentials and account ownership | D15, D16 |
 | [0008](0008-visual-direction.md) | Visual direction and approved prototype behaviours | D17, D18 |
 | [0009](0009-sessions-lockout-and-first-owner.md) | Sessions, CSRF, lockout, tenant context and first-OWNER provisioning | D4, D5, D14, D18 (M1) |
+| [0010](0010-csv-import-invitations-and-outbox.md) | CSV import, member invitations, claim session and outbox | D7–D10 (M2) |

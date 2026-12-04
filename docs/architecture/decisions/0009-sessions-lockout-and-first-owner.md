@@ -56,6 +56,7 @@ identity sequence because timestamps can tie.
 
 ## Consequences
 - Single instance only: sessions, rate limits and lockout windows of the limiter are per instance (lockout itself is in the database).
-- Password-reset and invitation emails use `EmailSender`; until M2 only a fake (non-prod, optional file outbox) or a no-op (prod) exists,
-  so password reset is not usable in production before M2.
+- Password-reset and administrator-invitation emails use `EmailSender`. M2 added the contract (provider message id, transient/permanent errors) and the outbox, but **no
+  real provider yet**: only a fake (non-prod, optional file outbox) and `DisabledEmailSender` (prod, refuses) exist, so password reset and administrator invitations are not
+  usable in production until a provider adapter is configured (ADR 0010).
 - SHA-1 TOTP is the interoperable default; changing algorithm needs enrolment changes in authenticator apps.

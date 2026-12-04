@@ -7,6 +7,10 @@ import MfaChallengePage from './features/auth/MfaChallengePage'
 import MfaEnrolPage from './features/auth/MfaEnrolPage'
 import { RequireAuth, RequirePasswordSession } from './features/auth/RequireAuth'
 import ResetPasswordPage from './features/auth/ResetPasswordPage'
+import ImportPage from './features/imports/ImportPage'
+import DeliveriesPage from './features/invitations/DeliveriesPage'
+import InvitationsPage from './features/invitations/InvitationsPage'
+import ClaimPage from './features/claim/ClaimPage'
 import MemberCreatePage from './features/members/MemberCreatePage'
 import MemberDetailPage from './features/members/MemberDetailPage'
 import MembersPage from './features/members/MembersPage'
@@ -30,6 +34,9 @@ export function AppRoutes() {
             <Route path="/members" element={<MembersPage />} />
             <Route path="/members/new" element={<MemberCreatePage />} />
             <Route path="/members/:memberId" element={<MemberDetailPage />} />
+            <Route path="/imports" element={<ImportPage />} />
+            <Route path="/invitations" element={<InvitationsPage />} />
+            <Route path="/deliveries" element={<DeliveriesPage />} />
             <Route path="/organisation" element={<OrganisationPage />} />
             <Route path="/users" element={<UsersPage />} />
           </Route>
@@ -40,8 +47,25 @@ export function AppRoutes() {
   )
 }
 
+/** Public member page (no admin session, no auth context). The token travels in the URL fragment. */
+export function ClaimRoutes() {
+  return (
+    <Routes>
+      <Route path="/claim/:organizationSlug" element={<ClaimPage />} />
+    </Routes>
+  )
+}
+
 // The SPA lives under /admin (single origin, ADR 0003).
 export default function App() {
+  // The claim page is served from /claim/... (ADR 0003), outside the /admin basename.
+  if (window.location.pathname.startsWith('/claim/')) {
+    return (
+      <BrowserRouter>
+        <ClaimRoutes />
+      </BrowserRouter>
+    )
+  }
   return (
     <BrowserRouter basename="/admin">
       <AppRoutes />

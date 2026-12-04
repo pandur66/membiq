@@ -4,6 +4,9 @@ import { Button } from './ui'
 
 const NAV = [
   { to: '/members', label: 'Associados' },
+  { to: '/imports', label: 'Importar' },
+  { to: '/invitations', label: 'Convites' },
+  { to: '/deliveries', label: 'Envios' },
   { to: '/organisation', label: 'Organização' },
   { to: '/users', label: 'Utilizadores' },
 ]

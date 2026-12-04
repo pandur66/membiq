@@ -1,20 +1,21 @@
 package pt.layerone.membiq.mail;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/** Production placeholder until the email provider exists (M2): drops the message and says so, without content. */
+/**
+ * Production placeholder until an email provider is chosen and configured. It refuses explicitly instead of
+ * pretending to send: through the outbox a dropped message would otherwise be recorded as delivered.
+ */
 @Component
 @Profile("prod")
 class DisabledEmailSender implements EmailSender {
 
-	private static final Logger log = LoggerFactory.getLogger(DisabledEmailSender.class);
+	static final String CODE = "EMAIL_PROVIDER_NOT_CONFIGURED";
 
 	@Override
-	public void send(OutgoingEmail email) {
-		log.warn("Email provider not configured: message dropped (subject: {})", email.subject());
+	public SendResult send(OutgoingEmail email) {
+		throw new EmailSendException(CODE, true);
 	}
 
 }

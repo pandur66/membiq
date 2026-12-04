@@ -111,6 +111,10 @@ class SecurityConfig {
 				// Enrolment and challenge need only the password factor: that is how the second factor is obtained.
 				.requestMatchers("/api/v1/auth/mfa/**").authenticated()
 				.requestMatchers("/api/v1/admin/**", "/v3/api-docs/**").access(admin.hasAnyRole("OWNER", "ADMIN"))
+				// Member-facing flows (invitation link, claim session, new-link request): no administrator session.
+				.requestMatchers(HttpMethod.POST, "/api/v1/public/claims/consume", "/api/v1/public/claims/request-link")
+				.permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/v1/public/claims/session").permitAll()
 				.requestMatchers("/api/**").denyAll()
 				// Everything else is static content / SPA routes (hosting arrives later); other actuator
 				// endpoints are not exposed and answer 404.
