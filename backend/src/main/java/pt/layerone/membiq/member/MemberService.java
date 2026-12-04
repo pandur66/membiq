@@ -211,6 +211,25 @@ public class MemberService {
 		return view(find(actor.organizationId(), memberId));
 	}
 
+	/**
+	 * Scheduled expiry (plan D13): members still ACTIVE after their {@code valid_until} become EXPIRED, with a membership
+	 * event and an audit entry that has no actor (the system).
+	 *
+	 * @return members expired
+	 */
+	@Transactional
+	public int expireOverdue() {
+		Instant now = this.clock.instant();
+		List<UUID[]> expired = this.repository.expireOverdue(now);
+		for (UUID[] ids : expired) {
+			this.repository.insertEvent(ids[0], ids[1], "STATUS_CHANGED", MembershipStatus.ACTIVE,
+					MembershipStatus.EXPIRED, "Validade terminada", null, now);
+			this.audit.record(ids[0], null, "MEMBER_EXPIRED_BY_SYSTEM", "MEMBER", ids[1],
+					Map.of("previousStatus", MembershipStatus.ACTIVE.name(), "newStatus", MembershipStatus.EXPIRED.name()));
+		}
+		return expired.size();
+	}
+
 	@Transactional(readOnly = true)
 	public List<EventView> events(UUID organizationId, UUID memberId) {
 		find(organizationId, memberId); // 404 for other tenants' members

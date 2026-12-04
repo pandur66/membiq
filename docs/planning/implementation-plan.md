@@ -1,6 +1,6 @@
 # LayerOne Membiq — Implementation Plan and Decision Log
 
-**Status:** Plan approved by the product owner on 2026-12-03. Milestone 0 and Milestone 1 implemented (2026-12-03); Milestone 2 implemented (2026-12-04); M1 awaited the product owner's review of the points listed under M1.
+**Status:** Plan approved by the product owner on 2026-12-03. Milestone 0 and Milestone 1 implemented (2026-12-03); Milestone 2 implemented (2026-12-04); Milestone 3 implemented (2026-12-04); M1 awaited the product owner's review of the points listed under M1.
 **Baseline:** [`SPECIFICATION.md`](../../SPECIFICATION.md). This document does not replace it; it records the agreed
 implementation plan, decisions taken on open points, findings from current official documentation, and proposed
 specification deltas. Where this document and the specification differ, the difference is listed explicitly in
@@ -191,6 +191,12 @@ Each milestone keeps the application runnable and includes migrations, tests and
 - Validation credentials (hashed, revocable, rotatable), `/v` page + API (D11), pass lifecycle, revocation/reissue,
   validation events, fake Wallet provider, claim page with claim session (D9).
 - **Acceptance:** valid → valid; suspended/terminated/expired → invalid immediately; revoked token → invalid; QR has no personal data.
+- **Status (2026-12-04): implemented.** See [ADR 0011](../architecture/decisions/0011-passes-validation-and-expiry-job.md) and
+  [`docs/operations/passes-and-validation.md`](../operations/passes-and-validation.md). **Wallets are a fake provider** (`FakeWalletProvider`; `DisabledWalletProvider` in prod): real
+  Google/Apple Wallet are M4/M5. Beyond the list above: the 15-minute expiry/sync job (D13), admin card state/history/revoke/reissue, `/v` page, wallet buttons on the claim page.
+  **Proposals needing confirmation:** four presentation states with "Cartão expirado" merged into "Associação inativa"; name + masked number only for valid cards; reissue = revoke + new
+  invitation (new pass on next claim); how a real Apple pass can be rebuilt on a retry with hash-only tokens (recommend HMAC-derived tokens, decide before M4); no per-organisation switch
+  for partner-visible data yet. **Not done:** real-device test that phone cameras keep the `#token` fragment (D11); trusted `X-Forwarded-For` handling (M7); retention of validation events.
 
 ### M4 — Google Wallet
 - Issuer setup checklist, Generic class/object via REST, save link, update/expire, error mapping.

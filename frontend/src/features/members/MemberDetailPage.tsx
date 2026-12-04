@@ -4,6 +4,7 @@ import { StatusBadge, statusLabel } from '../../components/StatusBadge'
 import { Alert, Button, Card } from '../../components/ui'
 import { apiFetch, ApiError, errorMessage } from '../../lib/api'
 import type { Member, MemberEvent, MembershipStatus } from '../../lib/types'
+import { MemberCardSection } from './MemberCardSection'
 import { MemberForm, toFormValues, toPayload } from './MemberForm'
 import { formatDate } from './MembersPage'
 
@@ -128,6 +129,8 @@ export default function MemberDetailPage() {
           </>
         )}
       </Card>
+
+      <MemberCardSection memberId={member.id} refreshKey={`${member.status}:${member.updatedAt}`} />
 
       <Card className="space-y-4">
         <h2 className="text-lg font-semibold">Estado da adesão</h2>

@@ -159,6 +159,23 @@ class MemberRepository {
 		}
 	}
 
+	/**
+	 * Expires ACTIVE members whose {@code valid_until} is before today in the organisation's time zone (the same rule as
+	 * {@link MembershipValidity}). One statement, so concurrent runs never expire a member twice.
+	 */
+	List<UUID[]> expireOverdue(Instant now) {
+		return this.jdbc.sql("""
+				update member m set status = 'EXPIRED', updated_at = :now, updated_by = null
+				from organization o
+				where o.id = m.organization_id and m.status = 'ACTIVE' and m.valid_until is not null
+				  and m.valid_until < (cast(:now as timestamptz) at time zone o.timezone)::date
+				returning m.organization_id, m.id
+				""")
+			.param("now", Db.ts(now))
+			.query((rs, n) -> new UUID[] { Db.uuid(rs, "organization_id"), Db.uuid(rs, "id") })
+			.list();
+	}
+
 	void updateStatus(UUID organizationId, UUID id, MembershipStatus status, UUID actor, Instant now) {
 		this.jdbc.sql("""
 				update member set status = :status, updated_at = :now, updated_by = :actor

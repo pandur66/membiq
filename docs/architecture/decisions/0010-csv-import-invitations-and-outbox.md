@@ -54,7 +54,7 @@ product owner · Plan: D7–D10 · Spec §4.2, §4.3, §5.6, §6.6, §6.7, §9.4
 - **Claim session.** Consuming creates a `claim_session` (30 min, `membiq.invitations.claim-session-ttl`): random value in the cookie
   `MEMBIQ_CLAIM` (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/v1/public/claims`), only its hash stored. It is not an
   administrator session and authorises only `GET /api/v1/public/claims/session` (card preview: organisation, member name, masked
-  number `•••142`, validity; no email). Wallet endpoints are M3+; the claim page says so explicitly instead of faking buttons.
+  number `•••142`, validity; no email). Wallet endpoints are M3+; the claim page said so explicitly instead of faking buttons (superseded in M3: wallet buttons now use the explicit fake provider, ADR 0011).
 - **Tokens and addresses.** Changing a member's email revokes pending links (event `MemberEmailChanged`).
 - **D10 request a new link.** `POST /api/v1/public/claims/request-link` with `organizationSlug`, `membershipNumber` and `email`
   always answers 202 with an empty body. Rate limits (10/h per address, 3/15 min per target) run before any lookup. The

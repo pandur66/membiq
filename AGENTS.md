@@ -63,6 +63,18 @@ docker compose -f infra/docker/compose.yaml up -d --wait
   generically, and address the organisation only through the public slug. Tests: `scheduling.enabled=false`, drive the worker with `outboxWorker.runOnce()`/`drainOutbox()`.
 - Every new admin endpoint needs a cross-tenant negative test (other tenants' ids answer 404 or `NOT_FOUND`) and a no-session test.
 
+## Conventions added in M3
+
+- The raw validation token exists only inside `PassService.issueForClaim`: it goes into the QR URL handed to `WalletProvider` and nowhere else (not in
+  responses, logs, audit, outbox or the DB; only the hash). Never add a code path that can read it back; see ADR 0011 for the open retry question (M5).
+- Wallets are behind `WalletProvider`. `FakeWalletProvider` (non-prod) is explicitly fake and the UI says so; `DisabledWalletProvider` (prod) refuses. Do not
+  make either "succeed" for a real wallet. Tests read the QR via `FakeWalletProvider.bySerial(...)` and must reset `failWith(null)`.
+- Validity has one rule: `MembershipValidity` (org time zone, `valid_until` inclusive), evaluated on every scan; the expiry SQL in `MemberRepository.expireOverdue`
+  mirrors it. Change both together. `PassLifecycle.runOnce()` is the job; tests call it directly.
+- The public validation answer is name/number/date only when valid, `no-store`, `noindex`, rate-limited before any lookup, no enumeration endpoint, and
+  `validation_event` stores no client data. Any new public endpoint is added explicitly to `SecurityConfig`.
+- `/v` is matched exactly in the SPA entry and in the Vite fallback (never `startsWith('/v')`: `/v3/api-docs`). The page validates again on `hashchange`.
+
 ## Structure
 
 Backend packages live under `pt.layerone.membiq` (one package per business module, see spec §7.4). Provider-specific

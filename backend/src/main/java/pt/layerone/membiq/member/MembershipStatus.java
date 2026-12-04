@@ -3,8 +3,8 @@ package pt.layerone.membiq.member;
 import java.util.Set;
 
 /**
- * Membership lifecycle (SPECIFICATION.md §5.3). EXPIRED is normally set by the scheduled job of a later milestone; an
- * administrator can also set it. TERMINATED members can be reinstated, which requires a reason.
+ * Membership lifecycle (SPECIFICATION.md §5.3). EXPIRED is normally set by the scheduled job ({@code PassLifecycle}, plan D13) when {@code valid_until} has
+ * passed; an administrator can also set it. TERMINATED members can be reinstated, which requires a reason.
  */
 public enum MembershipStatus {
 

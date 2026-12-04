@@ -10,6 +10,10 @@ const member = (over: Record<string, unknown> = {}) => ({
   validFrom: null, validUntil: '2027-06-30', externalReference: null, createdAt: '2026-12-03T10:00:00Z', updatedAt: '2026-12-03T10:00:00Z', ...over,
 })
 const page = (items: unknown[], extra: Record<string, unknown> = {}) => ({ items, page: 0, size: 25, totalItems: items.length, totalPages: items.length ? 1 : 0, ...extra })
+const cardRoutes = (id: string): MockRoute[] => [
+  { path: `/api/v1/admin/members/${id}/passes`, body: [] },
+  { path: `/api/v1/admin/members/${id}/validations`, body: page([]) },
+]
 const session: MockRoute = { path: '/api/v1/auth/session', body: sessionWith('VERIFIED') }
 
 beforeEach(() => {
@@ -101,6 +105,7 @@ test('creating a member posts trimmed values and opens the detail page', async (
     { method: 'POST', path: '/api/v1/admin/members', status: 201, body: member({ id: 'new1' }) },
     { path: '/api/v1/admin/members/new1', body: member({ id: 'new1' }) },
     { path: '/api/v1/admin/members/new1/events', body: [] },
+    ...cardRoutes('new1'),
   ])
   renderAt('/members/new')
   const user = userEvent.setup()
@@ -117,6 +122,7 @@ function detailRoutes(status: string, post?: MockRoute) {
   const routes: MockRoute[] = [
     session,
     { path: '/api/v1/admin/members/m1', reply: () => ({ body: current }) },
+    ...cardRoutes('m1'),
     { path: '/api/v1/admin/members/m1/events', body: [{ id: 'e1', eventType: 'MEMBER_CREATED', previousStatus: null, newStatus: 'ACTIVE', reason: null, performedBy: 'u1', createdAt: '2026-12-03T10:00:00Z' }] },
   ]
   if (post) routes.push({ ...post, reply: () => { current = member({ status: 'SUSPENDED' }); return { body: current } } })

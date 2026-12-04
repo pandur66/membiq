@@ -146,3 +146,40 @@ export type ClaimPreview = {
   validUntil: string | null
   sessionExpiresAt: string
 }
+
+export type WalletType = 'APPLE' | 'GOOGLE'
+
+/** Add-to-wallet answer. `fake` is true for the explicit fake provider (M3): no real Apple/Google Wallet exists yet. */
+export type WalletLink = { provider: WalletType; integration: string; fake: boolean; addUrl: string }
+
+export type PassStatus = 'PENDING' | 'ACTIVE' | 'REVOKED' | 'EXPIRED' | 'ERROR'
+
+export type PassView = {
+  id: string
+  provider: WalletType
+  integration: string
+  status: PassStatus
+  issuedAt: string
+  revokedAt: string | null
+  lastProviderSyncAt: string | null
+  providerErrorCode: string | null
+  credentialStatus: 'ACTIVE' | 'REVOKED' | 'EXPIRED' | null
+  credentialCreatedAt: string | null
+  credentialLastUsedAt: string | null
+}
+
+export type ReissueResult = { revoked: number; invitation: 'QUEUED' | 'NOT_ACTIVE' | 'NO_EMAIL' | 'ALREADY_QUEUED' | 'NOT_FOUND' }
+
+export type DisplayStatus = 'MEMBER_VALID' | 'MEMBERSHIP_INACTIVE' | 'CARD_REVOKED' | 'CARD_INVALID'
+
+/** Public validation answer (plan D18): name and number only when valid. */
+export type ValidationResult = {
+  valid: boolean
+  displayStatus: DisplayStatus
+  memberDisplayName: string | null
+  membershipNumberDisplay: string | null
+  validUntil: string | null
+  checkedAt: string
+}
+
+export type ValidationEventView = { id: string; result: 'VALID' | DisplayStatus; provider: WalletType; createdAt: string }

@@ -13,6 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import pt.layerone.membiq.identity.Role;
 
 /** AGENTS.md / spec §12.1: no passwords, tokens, TOTP secrets or recovery codes in logs or audit metadata. */
@@ -136,6 +139,86 @@ class NoSecretsInLogsTests extends AbstractIntegrationTest {
 		}
 		// The recipient address is not part of the delivery history or the outbox at all.
 		assertThat(deliveries + outbox).doesNotContain("@");
+	}
+
+
+	@org.springframework.beans.factory.annotation.Autowired
+	pt.layerone.membiq.pass.FakeWalletProvider wallets;
+
+	/**
+	 * M3: the raw validation token (QR payload) must not appear in logs, audit metadata, the outbox, the delivery history,
+	 * the pass and validation tables, the admin APIs or any error body (acceptance criterion 4).
+	 */
+	@Test
+	void passAndValidationFlowsLeaveNoRawCredentialsAnywhere(CapturedOutput output) throws Exception {
+		Org org = newOrg();
+		var session = fullSession(newUser(org, Role.ADMIN)).session();
+		String email = "qr-leak-" + java.util.UUID.randomUUID() + "@example.test";
+		String memberId = body(postJson("/api/v1/admin/members", Map.of("membershipNumber", "QR-LEAK-1", "firstName", "Zeferino", "lastName", "Credencial", "email", email), session)
+			.andExpect(status().isCreated())).get("id").asString();
+		postJson("/api/v1/admin/invitations", Map.of("memberIds", List.of(memberId)), session).andExpect(status().isAccepted());
+		drainOutbox();
+		String invitation = latestToken(email);
+		var consumed = postJson("/api/v1/public/claims/consume", Map.of("token", invitation), null).andExpect(status().isOk()).andReturn();
+		jakarta.servlet.http.Cookie cookie = consumed.getResponse().getCookie("MEMBIQ_CLAIM");
+		List<String> responses = new ArrayList<>();
+		for (String provider : List.of("APPLE", "GOOGLE", "APPLE")) {
+			responses.add(mvc.perform(withClient(MockMvcRequestBuilders.post("/api/v1/public/claims/wallet-link"))
+				.with(SecurityMockMvcRequestPostProcessors.csrf())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"provider\":\"" + provider + "\"}").cookie(cookie))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+		}
+		List<String> secrets = new ArrayList<>();
+		for (String serial : jdbc.sql("select serial_number from digital_pass where organization_id = :o").param("o", org.id()).query(String.class).list()) {
+			String qr = wallets.bySerial(serial).qrPayload();
+			secrets.add(qr);
+			secrets.add(qr.substring(qr.indexOf('#') + 1));
+		}
+		assertThat(secrets).hasSize(4);
+		String token = secrets.get(1);
+		// Validate: valid, unknown, malformed, then revoke and reissue.
+		responses.add(postJson("/api/v1/public/validation", Map.of("token", token), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+		String unknown = "unknown-" + java.util.UUID.randomUUID();
+		secrets.add(unknown);
+		responses.add(postJson("/api/v1/public/validation", Map.of("token", unknown), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+		responses.add(postJson("/api/v1/public/validation", Map.of("token", "x".repeat(300) + unknown), null).andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString());
+		postJson("/api/v1/admin/members/" + memberId + "/suspend", Map.of(), session).andExpect(status().isOk());
+		responses.add(postJson("/api/v1/public/validation", Map.of("token", token), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+		postJson("/api/v1/admin/members/" + memberId + "/activate", Map.of(), session).andExpect(status().isOk());
+		postJson("/api/v1/admin/members/" + memberId + "/passes/reissue", Map.of(), session).andExpect(status().isOk());
+		responses.add(postJson("/api/v1/public/validation", Map.of("token", token), null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+		drainOutbox();
+		String newLink = latestToken(email);
+		secrets.add(newLink);
+
+		String logs = output.getAll();
+		String audit = jdbc.sql("select coalesce(string_agg(action || entity_type || metadata::text, ' '), '') from audit_event where organization_id = :o").param("o", org.id()).query(String.class).single();
+		String outbox = jdbc.sql("select coalesce(string_agg(payload::text || coalesce(last_error_code, '') || deduplication_key, ' '), '') from outbox_job where organization_id = :o").param("o", org.id()).query(String.class).single();
+		String deliveries = jdbc.sql("select coalesce(string_agg(row_to_json(d)::text, ' '), '') from email_delivery d where organization_id = :o").param("o", org.id()).query(String.class).single();
+		String passes = jdbc.sql("select coalesce(string_agg(row_to_json(p)::text, ' '), '') from digital_pass p where organization_id = :o").param("o", org.id()).query(String.class).single();
+		String events = jdbc.sql("select coalesce(string_agg(row_to_json(e)::text, ' '), '') from validation_event e where organization_id = :o").param("o", org.id()).query(String.class).single();
+		String credentials = jdbc.sql("select coalesce(string_agg(c.status || c.created_at::text, ' '), '') from validation_credential c where organization_id = :o").param("o", org.id()).query(String.class).single();
+		String adminApi = getJson("/api/v1/admin/members/" + memberId + "/passes", session).andReturn().getResponse().getContentAsString()
+				+ getJson("/api/v1/admin/members/" + memberId + "/validations", session).andReturn().getResponse().getContentAsString()
+				+ getJson("/api/v1/admin/audit", session).andReturn().getResponse().getContentAsString();
+		for (String secret : secrets) {
+			assertThat(logs).as("logs must not contain a credential").doesNotContain(secret);
+			assertThat(audit).doesNotContain(secret);
+			assertThat(outbox).doesNotContain(secret);
+			assertThat(deliveries).doesNotContain(secret);
+			assertThat(passes).doesNotContain(secret);
+			assertThat(events).doesNotContain(secret);
+			assertThat(credentials).doesNotContain(secret);
+			assertThat(adminApi).doesNotContain(secret);
+			responses.forEach((r) -> assertThat(r).as("responses must not contain a credential").doesNotContain(secret));
+		}
+		// Invalid answers carry no personal data; the valid one carries only the minimal set.
+		for (int i = 4; i < responses.size(); i++) {
+			if (!responses.get(i).contains("\"valid\":true")) {
+				assertThat(responses.get(i)).doesNotContain("Zeferino").doesNotContain("Credencial").doesNotContain("QR-LEAK");
+			}
+		}
+		assertThat(logs).doesNotContain("Zeferino").doesNotContain(email);
 	}
 
 }
